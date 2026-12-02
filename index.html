@@ -16,17 +16,21 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 .top{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
 .yr{display:flex;align-items:center;gap:8px}.yr b{font-size:20px;min-width:52px;text-align:center}
 .tot{font-size:14px}.ok{color:var(--ok)}.bad{color:var(--bad)}
-.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
-@media(min-width:640px){.chips{grid-template-columns:repeat(12,1fr)}}
+.chips{display:none}.msel{margin-bottom:14px}
+@media(min-width:640px){.chips{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-bottom:14px}.msel{display:none}}
 .chip{display:flex;flex-direction:column;align-items:center;padding:6px 2px;font-size:12px}
 .chip.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.chip span{font-size:11px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.sum div{display:flex;flex-direction:column}.sum b{font-size:18px}
-.row{display:grid;grid-template-columns:1fr 70px 96px 84px auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-.row.done .nm b{color:var(--mut)}.nm small{display:block}.df{text-align:right;font-weight:600}.pv{text-align:right}
-.cb{width:20px;height:20px;accent-color:var(--acc);cursor:pointer;margin:0 4px}.ac{display:flex;align-items:center;gap:4px;justify-content:flex-end}.ac button{padding:4px 8px;font-size:13px}
-@media(max-width:600px){.row{grid-template-columns:1fr 1fr 1fr}.nm{grid-column:1/-1}.ac{grid-column:1/-1;justify-content:flex-start}.pv,.df{text-align:left}}
+.sum{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.sum div{display:flex;flex-direction:column}.sum b{font-size:18px}.sum div:last-child{grid-column:1/-1}
+@media(min-width:640px){.sum{grid-template-columns:repeat(5,1fr)}.sum div:last-child{grid-column:auto}}
+.row{display:grid;grid-template-columns:24px 1fr 76px 100px 84px auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.cb{width:20px;height:20px;accent-color:var(--acc);cursor:pointer;margin:0}
+.nm b{display:block}.nm small{display:block}.row.done .nm b{color:var(--mut);text-decoration:line-through}
+.pv{text-align:right}.df{text-align:right;font-weight:600}.ac{display:flex;gap:4px;justify-content:flex-end}
+.ic{width:34px;height:34px;padding:0;display:grid;place-items:center;color:var(--mut)}.nom{width:170px}
+@media(max-width:600px){.row{grid-template-columns:24px 1fr auto auto;grid-template-areas:"cb nm nm pv" ". rl df ac";row-gap:8px}
+.cb{grid-area:cb}.nm{grid-area:nm}.pv{grid-area:pv;font-weight:600}.rl{grid-area:rl;max-width:130px}.df{grid-area:df;min-width:64px}.ac{grid-area:ac}
+.nom{width:100%}.top .tot{order:3;flex-basis:100%}}
 .alert{border-left:4px solid var(--bad)}.alert div{padding:2px 0}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,94vw);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.35)}label{display:block;margin:10px 0 3px;font-size:13px;color:var(--mut)}
@@ -56,24 +60,31 @@ for(const k of[ym(t.getFullYear(),t.getMonth()+1),nxt(ym(t.getFullYear(),t.getMo
 const[y,m]=k.split('-').map(Number),dd=Math.min(o.b.day,new Date(y,m,0).getDate()),d=Math.round((new Date(y,m-1,dd)-t)/864e5);
 if(d<=S.settings.days)out.push({txt:`${o.b.name} · ${eur(o.b.amount)} · `+(d<0?`vencido hace ${-d} d`:d===0?'hoy':`en ${d} d`),d})}
 return out.sort((a,b)=>a.d-b.d)}
+const MF=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const IC=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICO={defer:IC('<path d="M4 12h12M11 6l6 6-6 6M20 5v14"/>'),undo:IC('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>'),edit:IC('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>')};
 function render(){
 const th=S.settings.theme;document.documentElement.dataset.t=th==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):th;
-let yd=0,chips='';
-for(let m=1;m<=12;m++){const s=sum(ym(Y,m));yd+=s.diff;chips+=`<button class="chip${m===M?' on':''}" onclick="M=${m};render()"><b>${MN[m-1]}</b><span class="${cls(s.diff)}">${s.n?sg(s.diff):'·'}</span></button>`}
-const k=K(),s=sum(k),pay=S.payroll[k]??'',A=alerts(),L=occ(k);
+let yd=0,chips='',opts='';
+for(let m=1;m<=12;m++){const s=sum(ym(Y,m));yd+=s.diff;chips+=`<button class="chip${m===M?' on':''}" onclick="M=${m};render()"><b>${MN[m-1]}</b><span class="${cls(s.diff)}">${s.n?sg(s.diff):'·'}</span></button>`;
+opts+=`<option value="${m}"${m===M?' selected':''}>${MF[m-1]}${s.n?' · '+sg(s.diff):''}</option>`}
+const k=K(),s=sum(k),pay=S.payroll[k]??'',A=alerts(),L=occ(k),q=(+pay||0)-s.real-s.pend;
+const btn=(t,f,i)=>`<button class="ic" title="${t}" aria-label="${t}" onclick="${f}">${i}</button>`;
 $('#app').innerHTML=`<div class="top"><div class="yr"><button onclick="Y--;render()">‹</button><b>${Y}</b><button onclick="Y++;render()">›</button></div>
-<div class="tot">Ahorro del año: <b class="${cls(yd)}">${sg(yd)}</b></div><div><button onclick="editBill()">+ Recibo</button> <button onclick="openS()">Ajustes</button></div></div>
-<div class="chips">${chips}</div>
+<div><button onclick="editBill()">+ Recibo</button> <button onclick="openS()">Ajustes</button></div>
+<div class="tot">Ahorro del año: <b class="${cls(yd)}">${sg(yd)}</b></div></div>
+<div class="msel"><select aria-label="Mes" onchange="M=+this.value;render()">${opts}</select></div><div class="chips">${chips}</div>
 ${!on()?`<div class="card alert"><b>Conecta tu repositorio privado</b><div>Sin él, tus datos no se guardan de forma segura. <button onclick="openS()">Ajustes</button></div></div>`:''}
 ${A.length?`<div class="card alert"><b>Avisos</b>${A.map(a=>`<div>${esc(a.txt)}</div>`).join('')}</div>`:''}
-<div class="card"><div class="top" style="margin-bottom:8px"><h2>${MN[M-1]} ${Y}</h2><div style="width:170px"><label style="margin:0">Nómina del mes</label><input inputmode="decimal" value="${pay}" onchange="S.payroll[K()]=parseFloat(this.value.replace(',','.'))||0;save();render()"></div></div>
+<div class="card"><div class="top" style="margin-bottom:12px"><h2>${MF[M-1]} ${Y}</h2><div class="nom"><label style="margin:0">Nómina del mes</label><input inputmode="decimal" value="${pay}" onchange="S.payroll[K()]=parseFloat(this.value.replace(',','.'))||0;save();render()"></div></div>
 <div class="sum"><div><small>Previsto</small><b>${eur(s.prev)}</b></div><div><small>Pagado</small><b>${eur(s.real)}</b></div><div><small>Pendiente</small><b>${eur(s.pend)}</b></div>
-<div><small>Diferencia del mes</small><b class="${cls(s.diff)}">${sg(s.diff)}</b></div><div><small>Queda de nómina</small><b class="${cls((+pay||0)-s.real-s.pend)}">${eur((+pay||0)-s.real-s.pend)}</b></div></div></div>
+<div><small>Diferencia del mes</small><b class="${cls(s.diff)}">${sg(s.diff)}</b></div><div><small>Queda de nómina</small><b class="${cls(q)}">${eur(q)}</b></div></div></div>
 <div class="card">${L.length?L.map(o=>{const d=paid(o)?o.b.amount-o.e.real:0,moved=o.origin!==k;
-return`<div class="row ${paid(o)?'done':''}"><div class="nm"><b>${esc(o.b.name)}</b><small>${o.b.day?'día '+o.b.day:'sin día'}${moved?' · aplazado de '+MN[+o.origin.slice(5)-1]:''}</small></div>
-<div class="pv">${eur(o.b.amount)}</div><input inputmode="decimal" placeholder="Real" value="${paid(o)?o.e.real:''}" onchange="setReal('${o.key}',this.value)">
-<div class="df ${cls(d)}">${paid(o)?sg(d):''}</div><div class="ac"><input type="checkbox" class="cb" title="Pagado" aria-label="Pagado"${paid(o)?' checked':''} onchange="togglePaid('${o.key}')">
-<button onclick="defer('${o.key}')">Aplazar</button>${moved?`<button onclick="undo('${o.key}')">Deshacer</button>`:''}<button onclick="editBill('${o.b.id}')">Editar</button></div></div>`}).join(''):'<p class="mut">No hay recibos este mes. Añade uno con «+ Recibo».</p>'}</div>
+return`<div class="row ${paid(o)?'done':''}"><input type="checkbox" class="cb" title="Pagado" aria-label="Pagado"${paid(o)?' checked':''} onchange="togglePaid('${o.key}')">
+<div class="nm"><b>${esc(o.b.name)}</b><small>${o.b.day?'día '+o.b.day:'sin día'}${moved?' · aplazado de '+MN[+o.origin.slice(5)-1]:''}</small></div>
+<div class="pv">${eur(o.b.amount)}</div><input class="rl" inputmode="decimal" placeholder="Real" aria-label="Importe real" value="${paid(o)?o.e.real:''}" onchange="setReal('${o.key}',this.value)">
+<div class="df ${cls(d)}">${paid(o)?sg(d):''}</div>
+<div class="ac">${btn('Aplazar al mes siguiente',`defer('${o.key}')`,ICO.defer)}${moved?btn('Deshacer aplazamiento',`undo('${o.key}')`,ICO.undo):''}${btn('Editar recibo',`editBill('${o.b.id}')`,ICO.edit)}</div></div>`}).join(''):'<p class="mut">No hay recibos este mes. Añade uno con «+ Recibo».</p>'}</div>
 <small class="mut" id="st"></small>`}
 function setReal(key,v){const x=parseFloat(String(v).replace(',','.')),e=ent(key);
 if(isNaN(x)&&typeof e.real==='number'&&!confirm('¿Quitar el importe real y volver a pendiente?')){render();return}
