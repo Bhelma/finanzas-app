@@ -103,15 +103,22 @@ $('#dS').innerHTML=`<h2>Ajustes</h2><label>Tema</label><select id="st1"><option 
 <label>Archivo de datos</label><input id="g3" value="${esc(g.path||'data/data.json')}">
 <div class="btns" style="justify-content:flex-start"><button onclick="exp()">Exportar copia</button><button onclick="$('#imp').click()">Importar</button><input id="imp" type="file" accept=".json" hidden onchange="imp(this.files[0])"></div>
 <div class="btns"><button onclick="$('#dS').close()">Cancelar</button><button class="p" onclick="saveS()">Guardar</button></div>`;$('#st1').value=s.theme;$('#dS').showModal()}
-function saveS(){S.settings={...S.settings,theme:$('#st1').value,notify:$('#st2').checked,days:+$('#st3').value||0,gh:{repo:$('#g1').value.trim(),token:$('#g2').value.trim(),path:$('#g3').value.trim()||'data/data.json'}};save();$('#dS').close();render();pull()}
+function saveS(){S.settings={...S.settings,theme:$('#st1').value,notify:$('#st2').checked,days:+$('#st3').value||0,gh:{repo:$('#g1').value.trim(),token:$('#g2').value.trim(),path:$('#g3').value.trim()||'data/data.json'}};localStorage.setItem('fin',JSON.stringify(S));$('#dS').close();render();pull().then(()=>{if(ERR)alert(ERR)})}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='finanzas.json';a.click()}
 function imp(f){f?.text().then(t=>{try{const d=JSON.parse(t),g=S.settings.gh;S=d;S.settings.gh=g;save();render();$('#dS').close()}catch{alert('Archivo no válido')}})}
 const st=t=>{const e=$('#st');if(e)e.textContent=t};
 const gu=()=>`https://api.github.com/repos/${S.settings.gh.repo}/contents/${S.settings.gh.path}`,gh=()=>({Authorization:'Bearer '+S.settings.gh.token,Accept:'application/vnd.github+json'}),on=()=>S.settings.gh.repo&&S.settings.gh.token;
-async function pull(){if(!on())return;try{const r=await fetch(gu(),{headers:gh()});if(r.status===404)return push();if(!r.ok)throw 0;const j=await r.json(),d=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
-if(localStorage.getItem('dirty'))return push();{const g=S.settings.gh;S=d;S.settings.gh=g;localStorage.setItem('fin',JSON.stringify(S));render()}st('Sincronizado con GitHub')}catch{st('No se pudo sincronizar con GitHub')}}
-async function push(){if(!on())return;try{const r=await fetch(gu(),{headers:gh()}),sha=r.ok?(await r.json()).sha:undefined,c={...S,settings:{...S.settings,gh:undefined}};
-const w=await fetch(gu(),{method:'PUT',headers:gh(),body:JSON.stringify({message:'Actualizar datos',content:btoa(unescape(encodeURIComponent(JSON.stringify(c,null,1)))),sha})});if(w.ok)localStorage.removeItem('dirty');st(w.ok?'Guardado en GitHub':'Error al guardar en GitHub: tus cambios siguen pendientes')}catch{st('Error al guardar en GitHub')}}
+let ERR='';
+const errMsg=c=>c===401?'Token no válido o caducado':c===403?'El token no tiene permiso (Contents: lectura y escritura)':c===404?'No se encuentra el repositorio o el archivo, o el token no tiene acceso a ese repo':'Error de GitHub '+c;
+const fail=e=>{ERR=typeof e==='number'?errMsg(e):'Sin conexión o bloqueado por el navegador';st(ERR)};
+async function pull(){ERR='';if(!on())return;try{const r=await fetch(gu(),{headers:gh()});if(r.status===404)return push();if(!r.ok)throw r.status;
+const j=await r.json(),d=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
+if(localStorage.getItem('dirty'))return push();
+const g=S.settings.gh;S=d;S.settings.gh=g;localStorage.setItem('fin',JSON.stringify(S));render();st('Sincronizado con GitHub')}catch(e){fail(e)}}
+async function push(){if(!on())return;try{const r=await fetch(gu(),{headers:gh()});if(r.status!==404&&!r.ok)throw r.status;
+if(r.ok&&S.updated===0)return;const sha=r.ok?(await r.json()).sha:undefined,c={...S,settings:{...S.settings,gh:undefined}};
+const w=await fetch(gu(),{method:'PUT',headers:gh(),body:JSON.stringify({message:'Actualizar datos',content:btoa(unescape(encodeURIComponent(JSON.stringify(c,null,1)))),sha})});
+if(!w.ok)throw w.status;localStorage.removeItem('dirty');ERR='';st('Guardado en GitHub')}catch(e){fail(e)}}
 function notify(){const A=alerts(),day=new Date().toDateString();if(!A.length||!S.settings.notify||!('Notification' in window)||Notification.permission!=='granted'||localStorage.getItem('nd')===day)return;
 localStorage.setItem('nd',day);new Notification('Recibos próximos',{body:A.map(a=>a.txt).join('\n')})}
 addEventListener('beforeunload',e=>{if(localStorage.getItem('dirty')&&on()){e.preventDefault();e.returnValue=''}});
