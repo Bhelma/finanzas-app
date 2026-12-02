@@ -25,7 +25,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 .sum div{display:flex;flex-direction:column}.sum b{font-size:18px}
 .row{display:grid;grid-template-columns:1fr 70px 96px 84px auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .row.done .nm b{color:var(--mut)}.nm small{display:block}.df{text-align:right;font-weight:600}.pv{text-align:right}
-.ac{display:flex;gap:4px;justify-content:flex-end}.ac button{padding:4px 8px;font-size:13px}
+.cb{width:20px;height:20px;accent-color:var(--acc);cursor:pointer;margin:0 4px}.ac{display:flex;align-items:center;gap:4px;justify-content:flex-end}.ac button{padding:4px 8px;font-size:13px}
 @media(max-width:600px){.row{grid-template-columns:1fr 1fr 1fr}.nm{grid-column:1/-1}.ac{grid-column:1/-1;justify-content:flex-start}.pv,.df{text-align:left}}
 .alert{border-left:4px solid var(--bad)}.alert div{padding:2px 0}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,94vw);padding:18px}
@@ -72,10 +72,16 @@ ${A.length?`<div class="card alert"><b>Avisos</b>${A.map(a=>`<div>${esc(a.txt)}<
 <div class="card">${L.length?L.map(o=>{const d=paid(o)?o.b.amount-o.e.real:0,moved=o.origin!==k;
 return`<div class="row ${paid(o)?'done':''}"><div class="nm"><b>${esc(o.b.name)}</b><small>${o.b.day?'día '+o.b.day:'sin día'}${moved?' · aplazado de '+MN[+o.origin.slice(5)-1]:''}</small></div>
 <div class="pv">${eur(o.b.amount)}</div><input inputmode="decimal" placeholder="Real" value="${paid(o)?o.e.real:''}" onchange="setReal('${o.key}',this.value)">
-<div class="df ${cls(d)}">${paid(o)?sg(d):''}</div><div class="ac"><button title="Pagado según lo previsto" onclick="setReal('${o.key}','${o.b.amount}')">✓</button>
+<div class="df ${cls(d)}">${paid(o)?sg(d):''}</div><div class="ac"><input type="checkbox" class="cb" title="Pagado" aria-label="Pagado"${paid(o)?' checked':''} onchange="togglePaid('${o.key}')">
 <button onclick="defer('${o.key}')">Aplazar</button>${moved?`<button onclick="undo('${o.key}')">Deshacer</button>`:''}<button onclick="editBill('${o.b.id}')">Editar</button></div></div>`}).join(''):'<p class="mut">No hay recibos este mes. Añade uno con «+ Recibo».</p>'}</div>
 <small class="mut" id="st"></small>`}
-function setReal(key,v){const x=parseFloat(String(v).replace(',','.'));ent(key).real=isNaN(x)?null:x;save();render()}
+function setReal(key,v){const x=parseFloat(String(v).replace(',','.')),e=ent(key);
+if(isNaN(x)&&typeof e.real==='number'&&!confirm('¿Quitar el importe real y volver a pendiente?')){render();return}
+e.real=isNaN(x)?null:x;save();render()}
+function togglePaid(key){const b=S.bills.find(x=>x.id===key.split('|')[0]),e=ent(key);
+if(typeof e.real==='number'){if(confirm(`¿Quitar el pago de «${b.name}»? Se borrará el importe real (${eur(e.real)}) y volverá a pendiente.`)){e.real=null;save()}}
+else if(confirm(`¿Marcar «${b.name}» como pagado por ${eur(b.amount)}?`)){e.real=b.amount;save()}
+render()}
 function defer(key){ent(key).deferTo=nxt(K());save();render()}
 function undo(key){ent(key).deferTo=null;save();render()}
 function editBill(id){const b=S.bills.find(x=>x.id===id)||{name:'',amount:'',months:null,start:K(),end:'',day:'',alarm:true};
