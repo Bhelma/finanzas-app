@@ -24,14 +24,20 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 .chip.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.chip span{font-size:11px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .sum{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.sum div{display:flex;flex-direction:column}.sum b{font-size:18px}.sum div:last-child{grid-column:1/-1}
-@media(min-width:640px){.sum{grid-template-columns:repeat(5,1fr)}.sum div:last-child{grid-column:auto}}
+@media(min-width:640px){.sum{grid-template-columns:repeat(4,1fr)}.sum div:last-child{grid-column:auto}}
 .row{display:grid;grid-template-columns:24px 1fr 76px 100px 84px auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
 .cb{width:20px;height:20px;accent-color:var(--acc);cursor:pointer;margin:0}
 .nm b{display:block}.nm small{display:block}.row.done .nm b{color:var(--mut);text-decoration:line-through}
 .pv{text-align:right}.df{text-align:right;font-weight:600}.ac{display:flex;gap:4px;justify-content:flex-end}
-.ic{width:34px;height:34px;padding:0;display:grid;place-items:center;color:var(--mut)}.nom{width:170px}
+.ic{width:32px;height:32px;padding:0;display:grid;place-items:center;color:var(--mut)}.nom{width:170px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{flex:1}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tg{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid currentColor}.tg.c{color:var(--acc)}.tg.r{color:var(--bad)}
+.est button{display:block;width:100%;text-align:left;margin-top:8px}.est small{display:block;color:var(--mut)}
+.sum.ev div:last-child{grid-column:auto}.ur{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.ur span:nth-child(2){font-weight:600}.ur button{padding:3px 9px;font-size:13px}.chart text{fill:var(--mut);font-size:10px}.bp{fill:var(--ok)}.bn{fill:var(--bad)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{font-weight:600;color:var(--mut);text-align:right;padding:6px 4px}.tbl td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal}.bar{display:block;height:4px;background:var(--line);border-radius:4px;margin-top:4px}.bar u{display:block;height:100%;background:var(--acc);border-radius:4px}
 @media(max-width:600px){.row{grid-template-columns:24px 1fr auto auto;grid-template-areas:"cb nm nm pv" ". rl df ac";row-gap:8px}
-.cb{grid-area:cb}.nm{grid-area:nm}.pv{grid-area:pv;font-weight:600}.rl{grid-area:rl;max-width:130px}.df{grid-area:df;min-width:64px}.ac{grid-area:ac}
+.cb{grid-area:cb}.nm{grid-area:nm}.pv{grid-area:pv;font-weight:600}.rl{grid-area:rl;max-width:96px}.df{grid-area:df;min-width:64px}.ac{grid-area:ac}
 .nom{width:100%}.top .tot{order:3;flex-basis:100%}}
 .alert{border-left:4px solid var(--bad)}.alert div{padding:2px 0}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,94vw);padding:18px}
@@ -39,7 +45,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}label{display:block;margin:10px 0 3p
 .ms{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.ms label{margin:0;display:flex;gap:3px;align-items:center;color:var(--ink)}.ms input{width:auto}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.chk{display:flex;gap:8px;align-items:center}.chk input{width:auto}
 </style></head><body><main id="app"></main>
-<dialog id="dB"></dialog><dialog id="dS"></dialog>
+<dialog id="dB"></dialog><dialog id="dS"></dialog><dialog id="dE"></dialog>
 <script>
 const MN=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
@@ -55,16 +61,19 @@ function occ(k){const m=+k.slice(5),r=[];
 for(const b of S.bills){if(b.start>k||(b.end&&b.end<k)||(b.months&&!b.months.includes(m)))continue;const e=S.entries[b.id+'|'+k]||{};if(!e.deferTo)r.push({b,key:b.id+'|'+k,origin:k,e})}
 for(const key in S.entries){const e=S.entries[key];if(e.deferTo===k){const[id,o]=key.split('|'),b=S.bills.find(x=>x.id===id);if(b)r.push({b,key,origin:o,e})}}
 return r.sort((a,b)=>(a.b.day||99)-(b.b.day||99))}
-const paid=o=>typeof o.e.real==='number';
-function sum(k){const L=occ(k);let diff=0,real=0,pend=0,prev=0;for(const o of L){prev+=o.b.amount;if(paid(o)){real+=o.e.real;diff+=o.b.amount-o.e.real}else pend+=o.b.amount}return{diff,real,pend,prev,n:L.length}}
+const stt=o=>o.e.method==='impagado'?'impagado':typeof o.e.real==='number'?(o.e.method==='tarjeta'?'tarjeta':'nomina'):'pendiente',paid=o=>stt(o)==='nomina';
+function sum(k){const L=occ(k);let diff=0,real=0,pend=0,prev=0,card=0,unpaid=0;for(const o of L){const t=stt(o),a=o.b.amount;prev+=a;
+if(t==='nomina'){real+=o.e.real;diff+=a-o.e.real}else if(t==='tarjeta')card+=o.e.real;else if(t==='impagado')unpaid+=a;else pend+=a}
+return{diff,real,pend,prev,card,unpaid,n:L.length}}
 function alerts(){const out=[],t=new Date();t.setHours(0,0,0,0);
-for(const k of[ym(t.getFullYear(),t.getMonth()+1),nxt(ym(t.getFullYear(),t.getMonth()+1))])for(const o of occ(k)){if(paid(o)||!o.b.alarm||!o.b.day)continue;
+for(const k of[ym(t.getFullYear(),t.getMonth()+1),nxt(ym(t.getFullYear(),t.getMonth()+1))])for(const o of occ(k)){if(stt(o)!=='pendiente'||!o.b.alarm||!o.b.day)continue;
 const[y,m]=k.split('-').map(Number),dd=Math.min(o.b.day,new Date(y,m,0).getDate()),d=Math.round((new Date(y,m-1,dd)-t)/864e5);
 if(d<=S.settings.days)out.push({txt:`${o.b.name} · ${eur(o.b.amount)} · `+(d<0?`vencido hace ${-d} d`:d===0?'hoy':`en ${d} d`),d})}
 return out.sort((a,b)=>a.d-b.d)}
+let V='m';
 const MF=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const IC=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICO={defer:IC('<path d="M4 12h12M11 6l6 6-6 6M20 5v14"/>'),undo:IC('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>'),edit:IC('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>')};
+const ICO={defer:IC('<path d="M4 12h12M11 6l6 6-6 6M20 5v14"/>'),undo:IC('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>'),card:IC('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>'),edit:IC('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>')};
 function render(){
 const th=S.settings.theme;document.documentElement.dataset.t=th==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):th;
 let yd=0,chips='',opts='';
@@ -75,27 +84,65 @@ const btn=(t,f,i)=>`<button class="ic" title="${t}" aria-label="${t}" onclick="$
 $('#app').innerHTML=`<div class="top"><div class="yr"><button onclick="Y--;render()">‹</button><b>${Y}</b><button onclick="Y++;render()">›</button></div>
 <div><button onclick="editBill()">+ Recibo</button> <button onclick="openS()">Ajustes</button></div>
 <div class="tot">Ahorro del año: <b class="${cls(yd)}">${sg(yd)}</b></div></div>
-<div class="msel"><select aria-label="Mes" onchange="M=+this.value;render()">${opts}</select></div><div class="chips">${chips}</div>
+<div class="tabs"><button class="${V==='m'?'on':''}" onclick="V='m';render()">Mensual</button><button class="${V==='e'?'on':''}" onclick="V='e';render()">Estadísticas</button><button class="${V==='u'?'on':''}" onclick="V='u';render()">Sin pagar${unpaidList().length?' ('+unpaidList().length+')':''}</button></div>
+${V==='e'?stats():V==='u'?unpaid():`<div class="msel"><select aria-label="Mes" onchange="M=+this.value;render()">${opts}</select></div><div class="chips">${chips}</div>
 ${!on()?`<div class="card alert"><b>Conecta tu repositorio privado</b><div>Sin él, tus datos no se guardan de forma segura. <button onclick="openS()">Ajustes</button></div></div>`:''}
 ${A.length?`<div class="card alert"><b>Avisos</b>${A.map(a=>`<div>${esc(a.txt)}</div>`).join('')}</div>`:''}
 <div class="card"><div class="top" style="margin-bottom:12px"><h2>${MF[M-1]} ${Y}</h2><div class="nom"><label style="margin:0">Nómina del mes</label><input inputmode="decimal" value="${pay}" onchange="S.payroll[K()]=parseFloat(this.value.replace(',','.'))||0;save();render()"></div></div>
 <div class="sum"><div><small>Previsto</small><b>${eur(s.prev)}</b></div><div><small>Pagado</small><b>${eur(s.real)}</b></div><div><small>Pendiente</small><b>${eur(s.pend)}</b></div>
-<div><small>Diferencia del mes</small><b class="${cls(s.diff)}">${sg(s.diff)}</b></div><div><small>Queda de nómina</small><b class="${cls(q)}">${eur(q)}</b></div></div></div>
+<div><small>Diferencia del mes</small><b class="${cls(s.diff)}">${sg(s.diff)}</b></div><div><small>Pagado con tarjeta</small><b>${eur(s.card)}</b></div><div><small>Sin pagar</small><b class="${s.unpaid?'bad':''}">${eur(s.unpaid)}</b></div><div><small>Queda de nómina</small><b class="${cls(q)}">${eur(q)}</b></div></div></div>
 <div class="card">${L.length?L.map(o=>{const d=paid(o)?o.b.amount-o.e.real:0,moved=o.origin!==k;
-return`<div class="row ${paid(o)?'done':''}"><input type="checkbox" class="cb" title="Pagado" aria-label="Pagado"${paid(o)?' checked':''} onchange="togglePaid('${o.key}')">
-<div class="nm"><b>${esc(o.b.name)}</b><small>${o.b.day?'día '+o.b.day:'sin día'}${moved?' · aplazado de '+MN[+o.origin.slice(5)-1]:''}</small></div>
-<div class="pv">${eur(o.b.amount)}</div><input class="rl" inputmode="decimal" placeholder="Real" aria-label="Importe real" value="${paid(o)?o.e.real:''}" onchange="setReal('${o.key}',this.value)">
+return`<div class="row ${['nomina','tarjeta'].includes(stt(o))?'done':''}"><input type="checkbox" class="cb" title="Pagado" aria-label="Pagado"${paid(o)?' checked':''} onchange="togglePaid('${o.key}')">
+<div class="nm"><b>${esc(o.b.name)}</b><small>${o.b.day?'día '+o.b.day:'sin día'}${moved?' · aplazado de '+MN[+o.origin.slice(5)-1]:''} ${stt(o)==='tarjeta'?'<span class="tg c">Tarjeta</span>':stt(o)==='impagado'?'<span class="tg r">Sin pagar</span>':''}</small></div>
+<div class="pv">${eur(o.b.amount)}</div><input class="rl" inputmode="decimal" placeholder="Real" aria-label="Importe real" value="${typeof o.e.real==='number'?o.e.real:''}" onchange="setReal('${o.key}',this.value)">
 <div class="df ${cls(d)}">${paid(o)?sg(d):''}</div>
-<div class="ac">${btn('Aplazar al mes siguiente',`defer('${o.key}')`,ICO.defer)}${moved?btn('Deshacer aplazamiento',`undo('${o.key}')`,ICO.undo):''}${btn('Editar recibo',`editBill('${o.b.id}')`,ICO.edit)}</div></div>`}).join(''):'<p class="mut">No hay recibos este mes. Añade uno con «+ Recibo».</p>'}</div>
+<div class="ac">${btn('Aplazar al mes siguiente',`defer('${o.key}')`,ICO.defer)}${moved?btn('Deshacer aplazamiento',`undo('${o.key}')`,ICO.undo):''}${btn('Estado: tarjeta, sin pagar…',`openE('${o.key}')`,ICO.card)}${btn('Editar recibo',`editBill('${o.b.id}')`,ICO.edit)}</div></div>`}).join(''):'<p class="mut">No hay recibos este mes. Añade uno con «+ Recibo».</p>'}</div>`}
 <small class="mut" id="st"></small>`}
+function unpaidList(){const L=[];for(const key in S.entries){const e=S.entries[key];if(e.method!=='impagado'||e.deferTo)continue;const[id,k]=key.split('|'),b=S.bills.find(x=>x.id===id);if(b)L.push({k,b,a:b.amount})}
+return L.sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:x.b.name.localeCompare(y.b.name))}
+function unpaid(){const L=unpaidList(),tot=L.reduce((a,x)=>a+x.a,0),G={};
+for(const x of L){const y=x.k.slice(0,4);((G[y]??={})[x.k]??=[]).push(x)}
+const sm=a=>a.reduce((t,x)=>t+x.a,0);
+return`<div class="card"><h2>Recibos sin pagar</h2><small class="mut">Los marcados como «No se paga este mes», de todos los años.</small>
+<div class="sum ev" style="margin-top:12px"><div><small>Total sin pagar</small><b class="${tot?'bad':''}">${eur(tot)}</b></div><div><small>Recibos</small><b>${L.length}</b></div></div></div>`+
+(L.length?Object.keys(G).sort().map(y=>{const ms=Object.keys(G[y]).sort();
+return`<div class="card"><div class="top" style="margin-bottom:4px"><h2>${y}</h2><b class="bad">${eur(sm(ms.flatMap(k=>G[y][k])))}</b></div>
+${ms.map(k=>{const it=G[y][k];return`<div class="grp"><div class="top" style="margin:12px 0 2px"><b>${MF[+k.slice(5)-1]}</b><b class="bad">${eur(sm(it))}</b></div>
+${it.map(x=>`<div class="ur"><span>${esc(x.b.name)}</span><span>${eur(x.a)}</span><button onclick="Y=${+y};M=${+k.slice(5)};V='m';render()">Ir al mes</button></div>`).join('')}</div>`}).join('')}</div>`}).join(''):'<div class="card"><p class="mut">No hay recibos sin pagar.</p></div>')}
+function stats(){const R=[],B={};
+for(let m=1;m<=12;m++){const k=ym(Y,m),r={m,nom:0,tar:0,imp:0,pend:0,diff:0,n:0,nn:0,nt:0,ni:0,np:0};
+for(const o of occ(k)){const t=stt(o),a=o.b.amount,x=B[o.b.id]||(B[o.b.id]={b:o.b,nom:0,tar:0,imp:0,diff:0});r.n++;
+if(t==='nomina'){r.nom+=o.e.real;r.diff+=a-o.e.real;x.nom+=o.e.real;x.diff+=a-o.e.real;r.nn++}
+else if(t==='tarjeta'){r.tar+=o.e.real;x.tar+=o.e.real;r.nt++}else if(t==='impagado'){r.imp+=a;x.imp+=a;r.ni++}else{r.pend+=a;r.np++}}
+R.push(r)}
+const T=f=>R.reduce((a,r)=>a+r[f],0),def=Object.entries(S.entries).filter(([k,e])=>e.deferTo&&k.split('|')[1].startsWith(Y+'-')).length;
+const mx=Math.max(1,...R.map(r=>Math.abs(r.diff))),bars=R.map((r,i)=>{const h=Math.round(r.diff/mx*50);return`<g><title>${MF[i]}: ${sg(r.diff)}</title><rect class="${r.diff<0?'bn':'bp'}" x="${i*30+3}" y="${h>=0?60-h:60}" width="24" height="${Math.abs(h)||(r.diff?1:0)}" rx="3"/><text x="${i*30+15}" y="116" text-anchor="middle">${MN[i][0]}</text></g>`}).join('');
+const bl=Object.values(B).sort((a,b)=>(b.nom+b.tar)-(a.nom+a.tar)),tg=bl.reduce((a,x)=>a+x.nom+x.tar,0)||1;
+const th=h=>`<tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+return`<div class="card"><h2>Estadísticas ${Y}</h2><small class="mut">Lo pagado con tarjeta o sin pagar no cuenta como pagado con la nómina ni en el ahorro.</small>
+<div class="sum ev" style="margin-top:12px"><div><small>Ahorro del año</small><b class="${cls(T('diff'))}">${sg(T('diff'))}</b></div><div><small>Pagado con nómina</small><b>${eur(T('nom'))}</b><small>${T('nn')} recibos</small></div>
+<div><small>Pagado con tarjeta</small><b>${eur(T('tar'))}</b><small>${T('nt')} recibos</small></div><div><small>Sin pagar</small><b class="${T('imp')?'bad':''}">${eur(T('imp'))}</b><small>${T('ni')} recibos</small></div>
+<div><small>Aplazados</small><b>${def}</b><small>recibos</small></div><div><small>Pendiente</small><b>${eur(T('pend'))}</b><small>${T('np')} recibos</small></div></div></div>
+<div class="card"><h2 style="margin-bottom:8px">Ahorro por mes</h2><svg class="chart" viewBox="0 0 360 120" width="100%" role="img" aria-label="Ahorro por mes"><line x1="0" x2="360" y1="60" y2="60" stroke="var(--line)"/>${bars}</svg></div>
+<div class="card"><h2 style="margin-bottom:8px">Por mes</h2><div style="overflow-x:auto"><table class="tbl">${th(['Mes','Con nómina','Tarjeta','Sin pagar','Ahorro'])}${R.filter(r=>r.n).map(r=>`<tr><td>${MN[r.m-1]}</td><td>${eur(r.nom)}</td><td>${eur(r.tar)}</td><td class="${r.imp?'bad':''}">${eur(r.imp)}</td><td class="${cls(r.diff)}">${sg(r.diff)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Sin datos este año</td></tr>'}</table></div></div>
+<div class="card"><h2 style="margin-bottom:8px">Por recibo</h2><div style="overflow-x:auto"><table class="tbl">${th(['Recibo','Gastado','Tarjeta','Sin pagar','Dif.'])}${bl.map(x=>`<tr><td>${esc(x.b.name)}<i class="bar"><u style="width:${Math.round((x.nom+x.tar)/tg*100)}%"></u></i></td><td>${eur(x.nom+x.tar)}</td><td>${eur(x.tar)}</td><td class="${x.imp?'bad':''}">${eur(x.imp)}</td><td class="${cls(x.diff)}">${sg(x.diff)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Sin datos este año</td></tr>'}</table></div></div>`}
 function setReal(key,v){const x=parseFloat(String(v).replace(',','.')),e=ent(key);
 if(isNaN(x)&&typeof e.real==='number'&&!confirm('¿Quitar el importe real y volver a pendiente?')){render();return}
-e.real=isNaN(x)?null:x;save();render()}
-function togglePaid(key){const b=S.bills.find(x=>x.id===key.split('|')[0]),e=ent(key);
-if(typeof e.real==='number'){if(confirm(`¿Quitar el pago de «${b.name}»? Se borrará el importe real (${eur(e.real)}) y volverá a pendiente.`)){e.real=null;save()}}
-else if(confirm(`¿Marcar «${b.name}» como pagado por ${eur(b.amount)}?`)){e.real=b.amount;save()}
+if(isNaN(x)){e.real=null;delete e.method}else{e.real=x;if(e.method==='impagado')delete e.method}save();render()}
+function togglePaid(key){const b=S.bills.find(x=>x.id===key.split('|')[0]),e=ent(key),t=stt({e});
+if(t==='nomina'){if(confirm(`¿Quitar el pago de «${b.name}»? Se borrará el importe real (${eur(e.real)}) y volverá a pendiente.`)){e.real=null;save()}}
+else if(confirm(t==='pendiente'?`¿Marcar «${b.name}» como pagado por ${eur(b.amount)}?`:`«${b.name}» consta ahora como ${t==='tarjeta'?'pagado con tarjeta':'sin pagar'}. ¿Marcarlo como pagado con la nómina por ${eur(b.amount)}?`)){e.real=b.amount;delete e.method;save()}
 render()}
-function defer(key){ent(key).deferTo=nxt(K());save();render()}
+function openE(key){const o=occ(K()).find(x=>x.key===key);if(!o)return;const e=o.e;
+$('#dE').innerHTML=`<h2>${esc(o.b.name)}</h2><p class="mut" style="margin:4px 0 0">Previsto ${eur(o.b.amount)}</p><label>Importe real (€)</label><input id="ea" inputmode="decimal" value="${typeof e.real==='number'?e.real:o.b.amount}">
+<div class="est"><button onclick="setEst('${key}','nomina')"><b>Pagado con la nómina</b><small>Cuenta para la diferencia y el ahorro</small></button>
+<button onclick="setEst('${key}','tarjeta')"><b>Pagado con tarjeta</b><small>Se anota en el recibo, pero no cuenta como pagado con la nómina</small></button>
+<button onclick="setEst('${key}','impagado')"><b>No se paga este mes</b><small>Sin aplazar: queda marcado como sin pagar</small></button>
+<button onclick="setEst('${key}','pendiente')"><b>Volver a pendiente</b></button></div><div class="btns"><button onclick="$('#dE').close()">Cerrar</button></div>`;$('#dE').showModal()}
+function setEst(key,m){const e=ent(key),x=parseFloat(String($('#ea').value).replace(',','.')),b=S.bills.find(b=>b.id===key.split('|')[0]),a=isNaN(x)?b.amount:x;
+if(m==='nomina'){e.real=a;delete e.method}else if(m==='tarjeta'){e.real=a;e.method='tarjeta'}else if(m==='impagado'){e.real=null;e.method='impagado'}else{e.real=null;delete e.method}
+save();$('#dE').close();render()}
+function defer(key){const e=ent(key);if(e.method==='impagado')delete e.method;e.deferTo=nxt(K());save();render()}
 function undo(key){ent(key).deferTo=null;save();render()}
 function editBill(id){const b=S.bills.find(x=>x.id===id)||{name:'',amount:'',months:null,start:K(),end:'',day:'',alarm:true};
 $('#dB').innerHTML=`<h2>${id?'Editar':'Nuevo'} recibo</h2><label>Nombre</label><input id="bn" value="${esc(b.name)}"><label>Importe previsto (€)</label><input id="ba" inputmode="decimal" value="${b.amount}">
