@@ -99,17 +99,17 @@ function openS(){const g=S.settings.gh,s=S.settings;
 $('#dS').innerHTML=`<h2>Ajustes</h2><label>Tema</label><select id="st1"><option value="auto">Automático</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
 <label class="chk"><input type="checkbox" id="st2"${s.notify?' checked':''}>Notificaciones del navegador</label><button onclick="Notification.requestPermission().then(p=>alert('Permiso: '+p))">Permitir notificaciones</button>
 <label>Avisar con ... días de antelación</label><input type="number" min="0" max="15" id="st3" value="${s.days}">
-<label>Repositorio de datos (usuario/repo)</label><input id="g1" value="${esc(g.repo)}" placeholder="usuario/finanzas"><label>Token de GitHub (solo este repo, permiso Contents: lectura y escritura)</label><input id="g2" type="password" value="${esc(g.token)}">
-<label>Archivo de datos</label><input id="g3" value="${esc(g.path||'data/data.json')}">
+<label>Repositorio de datos (usuario/repo)</label><input id="g1" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" value="${esc(g.repo)}" placeholder="usuario/finanzas"><label>Token de GitHub (solo este repo, permiso Contents: lectura y escritura)</label><input id="g2" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" type="password" value="${esc(g.token)}">
+<label>Archivo de datos</label><input id="g3" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" value="${esc(g.path||'data/data.json')}">
 <div class="btns" style="justify-content:flex-start"><button onclick="exp()">Exportar copia</button><button onclick="$('#imp').click()">Importar</button><input id="imp" type="file" accept=".json" hidden onchange="imp(this.files[0])"></div>
 <div class="btns"><button onclick="$('#dS').close()">Cancelar</button><button class="p" onclick="saveS()">Guardar</button></div>`;$('#st1').value=s.theme;$('#dS').showModal()}
-function saveS(){S.settings={...S.settings,theme:$('#st1').value,notify:$('#st2').checked,days:+$('#st3').value||0,gh:{repo:$('#g1').value.trim(),token:$('#g2').value.trim(),path:$('#g3').value.trim()||'data/data.json'}};localStorage.setItem('fin',JSON.stringify(S));$('#dS').close();render();pull().then(()=>{if(ERR)alert(ERR)})}
+function saveS(){S.settings={...S.settings,theme:$('#st1').value,notify:$('#st2').checked,days:+$('#st3').value||0,gh:{repo:$('#g1').value.replace(/\s+/g,'').replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').replace(/\/+$/,''),token:$('#g2').value.replace(/\s+/g,''),path:($('#g3').value.trim().replace(/^\/+/,''))||'data/data.json'}};localStorage.setItem('fin',JSON.stringify(S));$('#dS').close();render();pull().then(()=>{if(ERR)alert(ERR)})}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='finanzas.json';a.click()}
 function imp(f){f?.text().then(t=>{try{const d=JSON.parse(t),g=S.settings.gh;S=d;S.settings.gh=g;save();render();$('#dS').close()}catch{alert('Archivo no válido')}})}
 const st=t=>{const e=$('#st');if(e)e.textContent=t};
 const gu=()=>`https://api.github.com/repos/${S.settings.gh.repo}/contents/${S.settings.gh.path}`,gh=()=>({Authorization:'Bearer '+S.settings.gh.token,Accept:'application/vnd.github+json'}),on=()=>S.settings.gh.repo&&S.settings.gh.token;
 let ERR='';
-const errMsg=c=>c===401?'Token no válido o caducado':c===403?'El token no tiene permiso (Contents: lectura y escritura)':c===404?'No se encuentra el repositorio o el archivo, o el token no tiene acceso a ese repo':'Error de GitHub '+c;
+const errMsg=c=>c===401?'Token no válido o caducado':c===403?'El token no tiene permiso (Contents: lectura y escritura)':c===404?'No se encuentra el repositorio. Probado: «'+S.settings.gh.repo+'» · archivo «'+S.settings.gh.path+'». Revisa que esté escrito exactamente así (sin mayúsculas ni espacios de más)':'Error de GitHub '+c;
 const fail=e=>{ERR=typeof e==='number'?errMsg(e):'Sin conexión o bloqueado por el navegador';st(ERR)};
 async function pull(){ERR='';if(!on())return;try{const r=await fetch(gu(),{headers:gh()});if(r.status===404)return push();if(!r.ok)throw r.status;
 const j=await r.json(),d=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
